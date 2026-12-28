@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Little Bunny Days — Aretha's little world</title>
+<style>
+:root{--ink:#493d43;--pink:#e9b7c5;--cream:#fff8ee;--mint:#b9d8c4;--panel:rgba(255,248,238,.94)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:var(--ink);background:#b9d8c4}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.brand,.stats,.panel,.hint,.mobile button{background:var(--panel);border:1px solid rgba(100,75,75,.12);box-shadow:0 5px 18px #604b4b18;border-radius:16px;padding:10px 13px}.brand b{display:block;font-size:15px}.brand small{opacity:.7}.stats{font-size:12px;line-height:1.7;text-align:right}.stats b{font-size:14px}.bottom{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;gap:10px}.hint{font-size:12px;max-width:340px}.hint strong{color:#a35f78}.actions{display:flex;gap:7px;pointer-events:auto}.actions button,.mobile button{border:0;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.actions button{background:var(--cream);border-radius:13px;padding:11px 13px;box-shadow:0 4px 14px #604b4b22}.actions button:active,.mobile button:active{transform:scale(.96)}.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 30px));pointer-events:auto;text-align:center;display:none}.panel.show{display:block}.panel h2{margin:5px 0 8px;font-size:20px}.panel p{font-size:13px;line-height:1.5}.panel button{border:0;border-radius:12px;padding:10px 14px;margin:4px;background:#f0d2dc;color:#493d43;font-weight:700;cursor:pointer}.panel button.alt{background:#d7e9dc}.mobile{position:absolute;bottom:85px;left:12px;display:none;pointer-events:auto}.mobile button{width:43px;height:43px;margin:2px;border-radius:12px;background:var(--panel);font-size:18px}.mobile .row{display:flex;justify-content:center}.toast{position:absolute;top:82px;left:50%;transform:translateX(-50%);background:#493d43e8;color:white;border-radius:20px;padding:9px 15px;font-size:12px;opacity:0;transition:opacity .2s;white-space:nowrap}.toast.show{opacity:1}
+@media(max-width:650px){.mobile{display:block}.hint{max-width:175px;font-size:11px}.actions{flex-direction:column}.actions button{padding:9px 10px;font-size:11px}.brand{padding:8px 10px}.stats{padding:8px 10px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="hud">
+ <div class="top"><div class="brand"><b>🐰 Little Bunny Days</b><small>Aretha's little world</small></div><div class="stats">🌷 <b id="flowers">0</b> flowers<br>🥕 <b id="carrots">0</b> carrots<br>✨ <b id="coins">0</b> little coins</div></div>
+ <div class="toast" id="toast"></div>
+ <div class="hint" id="hint"><strong>WASD</strong> move · <strong>E</strong> interact<br>Explore, collect, and make this place yours.</div>
+ <div class="actions"><button id="bagBtn">🎒 Bag</button><button id="styleBtn">🎀 Style</button><button id="homeBtn">🏡 Home</button></div>
+ <div class="mobile" id="mobile"><div class="row"><button data-key="w">↑</button></div><div class="row"><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div></div>
+ <div class="panel" id="panel"><h2 id="panelTitle">A little note</h2><p id="panelText"></p><div id="panelButtons"></div><button class="alt" id="closePanel">Close</button></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b9d8c4');scene.fog=new THREE.Fog('#b9d8c4',24,48);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);camera.position.set(8,10,12);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.insertBefore(renderer.domElement,document.getElementById('hud'));
+scene.add(new THREE.HemisphereLight('#fff4df','#71977c',2));const sun=new THREE.DirectionalLight('#fff1d2',2.4);sun.position.set(-8,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:1});const grass=mat('#8fbd91'),path=mat('#ead9b9'),wood=mat('#b77e62'),roof=mat('#bd8290'),cream=mat('#fff0d9'),leaf=mat('#6d9e76'),trunk=mat('#91694f'),pink=mat('#e9aebf'),yellow=mat('#f3d37c'),soil=mat('#916b51');
+function box(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function sphere(r,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(48,48),grass);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+// village paths
+box(3,.04,24,path,0,.02,0);box(24,.04,2.4,path,0,.025,0);
+// cottage
+const house=new THREE.Group();scene.add(house);box(5,2.7,4,cream,0,1.35,-5,house);const roofMesh=new THREE.Mesh(new THREE.ConeGeometry(3.7,2.2,4),roof);roofMesh.rotation.y=Math.PI/4;roofMesh.position.set(0,3.7,-5);roofMesh.scale.z=.8;roofMesh.castShadow=true;house.add(roofMesh);box(1.1,1.8,.12,wood,0,.9,-2.94,house);box(1.0,.9,.12,mat('#a8c9cf'),-1.55,1.65,-2.94,house);box(1.0,.9,.12,mat('#a8c9cf'),1.55,1.65,-2.94,house);box(5.4,.18,4.4,wood,0,.15,-5,house);
+// sign
+box(1.7,.65,.12,cream,0,1.1,-7.15); // front sign-ish
+// trees
+function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);const t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,7),trunk);t.position.y=.75;t.castShadow=true;g.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,1),leaf);crown.position.y=1.9;crown.scale.set(1,1.1,1);crown.castShadow=true;g.add(crown);sphere(.12,pink,-.55,2.05,.2,g);return g}
+[[-8,-7],[-10,-1],[-8,7],[8,-8],[10,-1],[8,8],[-4,11],[4,12]].forEach(([x,z],i)=>tree(x,z,1+(i%3)*.12));
+// pond
+const pond=new THREE.Mesh(new THREE.CircleGeometry(2.2,32),mat('#8ec4c6'));pond.rotation.x=-Math.PI/2;pond.position.set(7,.06,4);scene.add(pond);for(let i=0;i<5;i++){const a=i*1.25;sphere(.12,yellow,7+Math.cos(a)*1.7,.16,4+Math.sin(a)*1.7)}
+// player
+const player=new THREE.Group();scene.add(player);const body=sphere(.42,mat('#d99caf'),0,.65,0,player);body.scale.set(.75,1.1,.6);sphere(.32,cream,0,1.28,0,player);sphere(.11,mat('#493d43'),-.12,1.32,.26,player);sphere(.11,mat('#493d43'),.12,1.32,.26,player);sphere(.06,pink,0,1.19,.29,player);const ear1=sphere(.13,pink,-.18,1.68,-.01,player);ear1.scale.set(.55,1.7,.55);const ear2=sphere(.13,pink,.18,1.68,-.01,player);ear2.scale.set(.55,1.7,.55);
+// garden beds
+const plots=[];for(let i=0;i<6;i++){const x=-4.2+(i%3)*1.45,z=2.4+Math.floor(i/3)*1.5;const p=box(1.15,.16,1.15,soil,x,.12,z);p.userData={kind:'plot',stage:0};plots.push(p)}
+// collectible flowers
+const collectibles=[];function flower(x,z){const g=new THREE.Group();g.position.set(x,0,z);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.35,6),leaf);stem.position.y=.18;g.add(stem);sphere(.13,pink,0,.4,0,g);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(.09,yellow,Math.cos(a)*.14,.4,Math.sin(a)*.14,g)}scene.add(g);g.userData={kind:'flower',taken:false};collectibles.push(g)}
+[[-6,3],[-7,5],[5,-2],[8,0],[3,8],[-3,9],[1,-9],[-9,2]].forEach(p=>flower(...p));
+// objects near cottage and forest
+const bench=box(1.8,.25,.55,wood,4,.35,-5);box(1.8,.55,.12,wood,4,.65,-5.25);bench.userData={kind:'memory'};
+const sign=box(.9,.9,.12,cream,-5,.55,-1);sign.userData={kind:'notice'};
+const state={flowers:0,carrots:0,coins:0,stage:Array(6).fill(0),outfit:0,decor:0,memories:0};try{Object.assign(state,JSON.parse(localStorage.getItem('lbd-save')||'{}'))}catch{}
+const $=id=>document.getElementById(id);function save(){localStorage.setItem('lbd-save',JSON.stringify(state));updateHUD()}function updateHUD(){$('flowers').textContent=state.flowers;$('carrots').textContent=state.carrots;$('coins').textContent=state.coins}
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1800)}
+function panel(title,txt,buttons=[]){$('panelTitle').textContent=title;$('panelText').textContent=txt;const wrap=$('panelButtons');wrap.innerHTML='';buttons.forEach(b=>{const el=document.createElement('button');el.textContent=b.label;el.onclick=()=>{b.action();$('panel').classList.remove('show')};wrap.appendChild(el)});$('panel').classList.add('show')}
+$('closePanel').onclick=()=>$('panel').classList.remove('show');
+function plantVisual(i){const p=plots[i];const stage=state.stage[i];p.material=stage===0?soil:mat(stage===1?'#9c795b':stage===2?'#765f49':'#9a7953');p.scale.y=1;if(stage>=2){const crop=sphere(stage===3?.22:.13,mat(stage===3?'#e6a84e':'#76a96e'),p.position.x,.35,p.position.z);crop.userData.temp=true;scene.add(crop);if(stage===3){const top=sphere(.13,yellow,p.position.x,.55,p.position.z);top.userData.temp=true;scene.add(top)}}}
+state.stage.forEach((s,i)=>{if(s>0)plantVisual(i)});
+function nearest(){let best=null,dist=2.2;const items=[...plots,...collectibles.filter(o=>!o.userData.taken),bench,sign];for(const o of items){const d=o.position.distanceTo(player.position);if(d<dist){dist=d;best=o}}return best}
+function interact(){if($('panel').classList.contains('show'))return;const o=nearest();if(!o){toast('Nothing nearby… take a little walk!');return}if(o.userData.kind==='flower'){o.userData.taken=true;o.visible=false;state.flowers++;state.coins+=2;save();toast('A flower for your collection! 🌷')}else if(o.userData.kind==='plot'){const i=plots.indexOf(o),s=state.stage[i];if(s===0){state.stage[i]=1;toast('Seeds planted! 🌱')}else if(s===1){state.stage[i]=2;toast('Watered with love! 💧')}else if(s===2){state.stage[i]=3;toast('Your carrot is growing! 🥕')}else{state.stage[i]=0;state.carrots++;state.coins+=4;toast('Harvested a carrot! 🥕')}save();plantVisual(i)}else if(o.userData.kind==='memory'){state.memories=1;panel('A little place to rest','Sometimes the best part of a day is having a peaceful place to come home to. This bench is yours, Aretha. 💗',[{label:'Keep this memory',action:()=>{state.coins+=1;save();toast('A little memory saved ✨')}}])}else if(o.userData.kind==='notice'){panel('Welcome to Little Bunny Village','Your new little life starts here. Explore the village, grow a garden, collect flowers, and make your cottage feel like home. There is no rush. 🌼')}}
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.key==='Escape')$('panel').classList.remove('show')});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('.mobile button').forEach(b=>{const k=b.dataset.key;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true},{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+$('bagBtn').onclick=()=>panel('Your little bag',`🌷 Flowers: ${state.flowers}\n🥕 Carrots: ${state.carrots}\n✨ Coins: ${state.coins}\n\nKeep exploring to find more little things!`);
+$('styleBtn').onclick=()=>panel('A little style change','Choose a colour for your outfit.',[{label:'Rose pink',action:()=>{body.material=mat('#d99caf');state.outfit=0;save()}},{label:'Sage green',action:()=>{body.material=mat('#8eaf91');state.outfit=1;save()}},{label:'Butter yellow',action:()=>{body.material=mat('#e8cb7d');state.outfit=2;save()}}]);
+$('homeBtn').onclick=()=>{player.position.set(0,0,-1.2);toast('Back to your cottage 🏡')};
+let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;let dx=0,dz=0;if(keys.w||keys.arrowup)dz-=1;if(keys.s||keys.arrowdown)dz+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;if(dx||dz){player.position.x+=dx*4*dt;player.position.z+=dz*4*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,-13,13);player.position.z=THREE.MathUtils.clamp(player.position.z,-13,13);player.rotation.y=Math.atan2(dx,dz)}const target=new THREE.Vector3(player.position.x+7,9,player.position.z+9);camera.position.lerp(target,.07);camera.lookAt(player.position.x,0,player.position.z);renderer.render(scene,camera)}requestAnimationFrame(animate);updateHUD();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
